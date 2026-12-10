@@ -1,0 +1,6 @@
+# Built files: the exe is published as a GitHub Release, not kept in the source history
+*.exe
+*.zip
+*.ico
+icon-256.png
+preview.png

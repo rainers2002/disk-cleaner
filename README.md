@@ -1,0 +1,60 @@
+# Disk Cleaner
+
+Finds what fills your Windows disk and deletes **only what you tick**. Nothing to install: it runs on the
+PowerShell and .NET that come with Windows 10 and 11.
+
+## Download
+Get **Disk Cleaner.zip** from the [latest release](../../releases/latest), unzip it and double-click
+**`Disk Cleaner.exe`**. Windows 10 or 11, nothing to install.
+
+## Start it
+Double-click **`Disk Cleaner.exe`**.
+In the app, **Add to desktop** puts a shortcut on your desktop.
+
+1. Pick a drive and press **Scan** (a full C: drive takes 1-3 minutes).
+2. Look through the list. Click a row to see what it is, why it is (or isn't) safe, and exactly which files it covers.
+3. Tick what you want gone (**Tick everything Safe** is a good start) and press **Clean selected**.
+   Tick **Test run** first if you want to see what would be freed without deleting anything.
+
+## Safety labels
+| Label | Meaning |
+|---|---|
+| **Safe** | Caches and temp files that apps and Windows rebuild by themselves. |
+| **Probably safe** | Rebuildable, but at a small cost: a re-download, a slower first start, leftovers of old versions. |
+| **Your call** | Games, programs, AI models, big files, Recycle Bin items: only you know if you still need them. |
+
+## What it looks for
+- **Caches:** graphics shader caches, every browser-style app cache (Chrome, Edge, Brave, Discord, Teams, Spotify, Steam...,
+  recognised by what is inside the folder), old temp files, crash dumps.
+- **Leftovers:** old app versions left after auto-updates, cached updater installers.
+- **Developer:** npm / pip / uv / Yarn / NuGet / Go / Gradle caches, test browsers, `node_modules` and virtual environments of projects.
+- **AI models:** Ollama, LM Studio and Hugging Face model caches, plus broken half-finished model downloads.
+- **Games:** Steam games with when you last played them, Epic games, leftover Steam folders.
+- **Programs:** big installed programs with when you last opened them; uninstalls with the program's own uninstaller.
+- **Downloads, duplicates, big files, Recycle Bin** (item by item, never "empty all").
+- **Windows** (one admin prompt): Windows Update cleanup, orphaned installer files, crash dumps, update download cache,
+  shrinking the hibernation file, Disk Cleanup categories, Windows.old.
+
+## Safety rules it always follows
+- Never deletes drive roots, Windows system folders, Program Files, your main user folders (Desktop, Documents, Downloads...) or
+  anything inside a code project (a folder containing `.git`), except rebuildable project folders such as `node_modules`.
+- **Protected folders...** lets you add folders it must never touch. **Add your own projects there**, because
+  a project that is not a git repository is not detected automatically.
+- Skips an item while the app that owns it is running ("close X first").
+- Removes folders with `rd`, which never follows links into other folders.
+- Re-checks Windows Installer's list of used files right before deleting orphaned installer files.
+- Every clean is logged to `%LOCALAPPDATA%\DiskCleaner\logs`.
+
+## Give it to someone
+Send just **`Disk Cleaner.exe`**: everything is packed inside it. On start it unpacks its scripts to
+`%LOCALAPPDATA%\DiskCleaner\app` and runs them with the PowerShell that comes with Windows.
+The exe is not code-signed, so on another PC Windows SmartScreen may say "Windows protected your PC";
+click **More info > Run anyway**.
+
+## Rebuild the exe after a change
+The scripts are packed into the exe, so after editing any app file run:
+`powershell -ExecutionPolicy Bypass -File build\build-exe.ps1`
+(It uses the C# compiler that ships with Windows; nothing to install.)
+
+## Change the look
+All colours, fonts and shapes are in `Theme.xaml` (soft grey background, white cards, Apple-style blue accent). They unzip it anywhere and double-click `Disk Cleaner.cmd`.
