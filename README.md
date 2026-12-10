@@ -3,6 +3,11 @@
 Finds what fills your Windows disk and deletes **only what you tick**. Nothing to install: it runs on the
 PowerShell and .NET that come with Windows 10 and 11.
 
+[![Disk Cleaner showcase](assets/showcase.webp)](https://github.com/rainers2002/disk-cleaner/releases/download/v1.1/Disk-Cleaner-Showcase.mp4)
+
+*Autoplaying preview — [watch / download the full 1080p showcase video with sound](https://github.com/rainers2002/disk-cleaner/releases/download/v1.1/Disk-Cleaner-Showcase.mp4).*
+
+### App UI
 ![Disk Cleaner preview](assets/app-preview.png)
 
 ## Download
@@ -73,3 +78,9 @@ The scripts are packed into the exe, so after editing any app file run:
 
 ## Change the look
 Use the **Dark mode** switch in the top-right header to toggle between Dark and Light mode (your choice is saved automatically in `%LOCALAPPDATA%\DiskCleaner\settings.json`). Both `LightPalette` and `DarkPalette`, along with all fonts and shapes, live in `Theme.xaml`.
+
+## Checksums (v1.1)
+| File | SHA-256 |
+|---|---|
+| `Disk Cleaner.exe` | `666AB83D9564DA6131B572BDCB5AA364A028B3D3615AF6E34A560CD8D8849DC2` |
+| `Disk Cleaner.zip` | `D78AC446A839A9B25832D46208747E7C8EF38DAADE131EE533E846B2B867BBC3` |
