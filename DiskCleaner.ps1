@@ -1025,9 +1025,9 @@ if ($PopupScreenshot) {
 }
 if ($Screenshot) {
   $demo = @(
-    (New-Candidate 'Caches' 'Graphics shader caches (NVIDIA / AMD / Intel / DirectX)' @("$env:LOCALAPPDATA\NVIDIA\DXCache") 21.9GB 'safe' 'DeleteContents' -Reason 'Compiled shaders that games and apps rebuild by themselves. The first launch of a game afterwards may stutter for a moment.' -LastUsed 'today'),
-    (New-Candidate 'Caches' 'Brave - web/app cache' @("$env:LOCALAPPDATA\BraveSoftware\Brave-Browser\User Data\Default\Cache") 2.9GB 'safe' 'DeleteContents' -LastUsed 'today' -Reason 'Browser-style cache folders the app downloads again as needed.'),
-    (New-Candidate 'Leftovers' 'Discord: old version 1.0.9271' @("$env:LOCALAPPDATA\Discord\app-1.0.9271") 478MB 'likely' 'DeleteFolder' -LastUsed '3 days ago' -Reason 'Left over from an update.'),
+    (New-Candidate 'Caches' 'Graphics shader caches (NVIDIA / AMD / Intel / DirectX)' @('C:\Users\Alex\AppData\Local\NVIDIA\DXCache') 21.9GB 'safe' 'DeleteContents' -Reason 'Compiled shaders that games and apps rebuild by themselves. The first launch of a game afterwards may stutter for a moment.' -LastUsed 'today'),
+    (New-Candidate 'Caches' 'Brave - web/app cache' @('C:\Users\Alex\AppData\Local\BraveSoftware\Brave-Browser\User Data\Default\Cache') 2.9GB 'safe' 'DeleteContents' -LastUsed 'today' -Reason 'Browser-style cache folders the app downloads again as needed.'),
+    (New-Candidate 'Leftovers' 'Discord: old version 1.0.9271' @('C:\Users\Alex\AppData\Local\Discord\app-1.0.9271') 478MB 'likely' 'DeleteFolder' -LastUsed '3 days ago' -Reason 'Left over from an update.'),
     (New-Candidate 'Windows' 'Orphaned installer files (60 files)' @('C:\Windows\Installer\137a9435.msp') 14.0GB 'likely' 'InstallerOrphans' -Admin -Reason 'Installers no program uses any more.'),
     (New-Candidate 'Windows' 'Windows Update cleanup' @('C:\Windows\WinSxS') 0 'likely' 'DismCleanup' -Admin -Reason 'Old versions of Windows files replaced by updates.'),
     (New-Candidate 'AI models' 'Model: k2-fsa/OmniVoice' @('C:\x') 5.3GB 'review' 'DeleteFolder' -LastUsed 'today' -Reason 'An AI model.'),

@@ -3,9 +3,24 @@
 Finds what fills your Windows disk and deletes **only what you tick**. Nothing to install: it runs on the
 PowerShell and .NET that come with Windows 10 and 11.
 
+![Disk Cleaner preview](assets/app-preview.png)
+
 ## Download
 Get **Disk Cleaner.zip** from the [latest release](../../releases/latest), unzip it and double-click
 **`Disk Cleaner.exe`**. Windows 10 or 11, nothing to install.
+
+## Example: what it flags vs. what it leaves alone
+
+![Flagged vs. deliberately left alone](assets/flagged-vs-protected.png)
+
+| | Flagged (Safe) | Deliberately left alone (Protected) |
+|---|---|---|
+| **Path** | `C:\Users\Alex\AppData\Local\NVIDIA\DXCache` | `C:\Users\Alex\Projects\my-app\assets\raw-footage.mp4` |
+| **Size** | `21.9 GB` | `4.2 GB` |
+| **Why** | Compiled GPU shaders that Windows and games rebuild automatically on next launch. | Exceeds the 1 GB large-file threshold, but `Test-DeletePath` in `Engine.ps1` finds `.git` in `my-app` and blocks it (`inside code project`). |
+| **What happens** | Shown with its exact path and reason; files in use are skipped, and nothing is deleted until you click **Clean** (or preview with **Test run**). | Blocked automatically and never added to the cleanup list. |
+
+The same protection also blocks Windows system folders, your main user folder roots (`Desktop`, `Documents`, `Downloads`, etc.), anything you add under **Protected folders**, and caches owned by apps that are currently open (`Skipped: close <App> first`).
 
 ## Start it
 Double-click **`Disk Cleaner.exe`**.
