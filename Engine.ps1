@@ -11,19 +11,20 @@ $script:Inv = [Globalization.CultureInfo]::InvariantCulture
 $script:Now = Get-Date
 $script:LocalLow = Join-Path $env:USERPROFILE 'AppData\LocalLow'
 $script:DataDir = Join-Path $env:LOCALAPPDATA 'DiskCleaner'
-New-Item -ItemType Directory -Force -Path $script:DataDir | Out-Null
+try { New-Item -ItemType Directory -Force -Path $script:DataDir -ErrorAction Stop | Out-Null } catch {}
 
 # ======================================================================= settings
 function Get-Settings {
   $f = Join-Path $script:DataDir 'settings.json'
-  $s = [pscustomobject]@{ Protected = @(); MinMB = 50; BigFileMinGB = 1; DuplicateMinMB = 50 }
-  if (Test-Path -LiteralPath $f) {
-    try {
+  $s = [pscustomobject]@{ Protected = @(); MinMB = 50; BigFileMinGB = 1; DuplicateMinMB = 50; Theme = 'Dark' }
+  try {
+    if (Test-Path -LiteralPath $f) {
       $j = Get-Content -Raw -LiteralPath $f | ConvertFrom-Json
       foreach ($p in $j.PSObject.Properties) { $s | Add-Member -NotePropertyName $p.Name -NotePropertyValue $p.Value -Force }
-    } catch {}
-  }
+    }
+  } catch {}
   $s.Protected = @($s.Protected | Where-Object { $_ })
+  $s.Theme = if ($s.Theme -eq 'Light') { 'Light' } else { 'Dark' }
   $s
 }
 function Save-Settings($s) { $s | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $script:DataDir 'settings.json') -Encoding UTF8 }

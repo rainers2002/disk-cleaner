@@ -57,4 +57,4 @@ The scripts are packed into the exe, so after editing any app file run:
 (It uses the C# compiler that ships with Windows; nothing to install.)
 
 ## Change the look
-All colours, fonts and shapes are in `Theme.xaml` (soft grey background, white cards, Apple-style blue accent). They unzip it anywhere and double-click `Disk Cleaner.cmd`.
+Use the **Dark mode** switch in the top-right header to toggle between Dark and Light mode (your choice is saved automatically in `%LOCALAPPDATA%\DiskCleaner\settings.json`). Both `LightPalette` and `DarkPalette`, along with all fonts and shapes, live in `Theme.xaml`.
