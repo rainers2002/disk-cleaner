@@ -77,10 +77,10 @@ To recompile `Disk Cleaner.exe` from `build\Launcher.cs`, run:
 ## Change the look
 Use the **Dark mode** switch in the top-right header to toggle between Dark and Light mode (your choice is saved automatically in `%LOCALAPPDATA%\DiskCleaner\settings.json`). Both `LightPalette` and `DarkPalette`, along with all fonts and shapes, live in `Theme.xaml`.
 
-## Verification (v1.2 SHA-256 & VirusTotal)
+## Verification (v1.3 SHA-256 & VirusTotal)
 - **VirusTotal (`Disk Cleaner.exe` v1.1)**: [5 / 69](https://www.virustotal.com/gui/file/ccc5bc082de277f9be551b5ffeba211c4b086960f0e560583688a0723ceaff0b/detection) — scan of the v1.1 build of the same in-process `.NET` PowerShell host; Microsoft Defender, CrowdStrike, SentinelOne, Avira, and 60+ other engines reported clean (`0` detections), while 5 generic ML/heuristic engines flagged the unsigned `.NET` host. Prefer zero compiled `.exe`? Double-click **`Disk Cleaner.cmd`** instead — every `.ps1` / `.cs` / `.xaml` file sits openly in the unzipped folder.
 
-| File (v1.2) | SHA-256 |
+| File (v1.3) | SHA-256 |
 |---|---|
-| `Disk Cleaner.exe` | `D41A74DF52F2A4D6377692ABA4E76707E3BC89C62254B2C4E60794AC16692F49` |
-| `Disk Cleaner.zip` | `3B96167C4CC5B09FFE0E978CF3C5A9995259906D7AA5B70684E183B5E32F03C` |
+| `Disk Cleaner.exe` | `D4054BA02ABF2EB8AE163250610EBD706B754F401F32E042D264E07EA97CB22B` |
+| `Disk Cleaner.zip` | `E9E251007C06F3A1AED79280943D0C466641B05FEEF696D27020E65CAE207F67` |
