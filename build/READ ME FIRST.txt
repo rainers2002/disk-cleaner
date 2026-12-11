@@ -2,10 +2,10 @@ DISK CLEANER
 Finds what fills your disk and cleans only what you choose.
 
 HOW TO START
-1. Unzip this file (right-click > Extract All).
-2. Double-click "Disk Cleaner.exe". Nothing needs to be installed.
+1. Unzip this entire folder (right-click > Extract All). Keep all files together in the same folder.
+2. Double-click "Disk Cleaner.exe" (or "Disk Cleaner.cmd" to run directly with Windows PowerShell). Nothing needs to be installed.
 3. If Windows says "Windows protected your PC", click "More info" and then "Run anyway".
-   (This shows because the app is not code-signed. Your antivirus may also ask about it once.)
+   (This shows because the app is not code-signed. You can inspect every script right in this folder or launch with "Disk Cleaner.cmd".)
 
 HOW TO USE
 1. Press Scan. A full scan takes 1-3 minutes.

@@ -1,11 +1,13 @@
-// Launcher.cs - the Disk Cleaner .exe. The app's scripts are embedded in this file as resources:
-// on start they are unpacked to %LOCALAPPDATA%\DiskCleaner\app\<content hash> and run with the
-// PowerShell that ships with Windows, without a console window.
+// Launcher.cs - thin native host for Disk Cleaner.
+// Runs DiskCleaner.ps1 directly from the application folder using the built-in
+// Windows PowerShell (.NET) engine, with no file extraction or hidden child processes.
 using System;
-using System.Diagnostics;
 using System.IO;
+using System.Management.Automation;
+using System.Management.Automation.Runspaces;
 using System.Reflection;
-using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Disk Cleaner")]
@@ -16,52 +18,79 @@ using System.Windows.Forms;
 
 static class Program
 {
-    static readonly string[] Files = { "DiskCleaner.ps1", "Engine.ps1", "ElevatedRunner.ps1", "FastScan.cs", "Theme.xaml", "README.md", "DiskCleaner.ico" };
-
     [STAThread]
     static int Main(string[] args)
     {
         try
         {
-            Assembly asm = Assembly.GetExecutingAssembly();
+            string exePath = Assembly.GetExecutingAssembly().Location;
+            string dir = Path.GetDirectoryName(exePath);
+            string entry = Path.Combine(dir, "DiskCleaner.ps1");
 
-            // Folder name = hash of the embedded files, so a new version never mixes with an old one.
-            byte[] all;
-            using (var ms = new MemoryStream())
+            if (!File.Exists(entry))
             {
-                foreach (string n in Files) using (Stream s = Open(asm, n)) s.CopyTo(ms);
-                all = ms.ToArray();
+                MessageBox.Show(
+                    "Missing DiskCleaner.ps1 in:\n" + dir + "\n\nPlease extract all files from Disk Cleaner.zip into the same folder before running Disk Cleaner.exe.",
+                    "Disk Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return 1;
             }
-            string hash;
-            using (var sha = SHA256.Create()) hash = BitConverter.ToString(sha.ComputeHash(all)).Replace("-", "").Substring(0, 12);
-            string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DiskCleaner");
-            string dir = Path.Combine(root, "app", hash);
-            Directory.CreateDirectory(dir);
-            // Always rewrite the files, so a changed or damaged copy on disk is never run.
-            foreach (string n in Files)
-                using (Stream s = Open(asm, n))
-                using (FileStream f = File.Create(Path.Combine(dir, n))) s.CopyTo(f);
 
-            string ps = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe");
-            string extra = args.Length > 0 ? " " + string.Join(" ", args) : "";   // e.g. -SelfTest
-            var psi = new ProcessStartInfo(ps, "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File \"" +
-                                               Path.Combine(dir, "DiskCleaner.ps1") + "\"" + extra);
-            psi.UseShellExecute = false;
-            psi.CreateNoWindow = true;
-            psi.WorkingDirectory = dir;
-            psi.EnvironmentVariables["DISKCLEANER_EXE"] = Application.ExecutablePath;
+            Environment.CurrentDirectory = dir;
+            Environment.SetEnvironmentVariable("DISKCLEANER_EXE", exePath);
 
-            if (args.Length == 0) { Process.Start(psi); return 0; }
+            InitialSessionState iss = InitialSessionState.CreateDefault();
+            iss.AuthorizationManager = new AuthorizationManager("DiskCleaner");
+            iss.ApartmentState = ApartmentState.STA;
+            iss.ThreadOptions = PSThreadOptions.UseCurrentThread;
 
-            // With arguments (used for testing): wait and save what the script printed.
-            psi.RedirectStandardOutput = true;
-            psi.RedirectStandardError = true;
-            using (Process p = Process.Start(psi))
+            using (Runspace rs = RunspaceFactory.CreateRunspace(iss))
             {
-                string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-                p.WaitForExit();
-                File.WriteAllText(Path.Combine(root, "launcher-test.txt"), output);
-                return p.ExitCode;
+                rs.Open();
+                using (PowerShell ps = PowerShell.Create())
+                {
+                    ps.Runspace = rs;
+                    ps.AddCommand(entry);
+                    for (int i = 0; i < args.Length; i++)
+                    {
+                        string a = args[i];
+                        if (a.StartsWith("-") && a.Length > 1)
+                        {
+                            string name = a.Substring(1);
+                            if (i + 1 < args.Length && !args[i + 1].StartsWith("-"))
+                            {
+                                ps.AddParameter(name, args[++i]);
+                            }
+                            else
+                            {
+                                ps.AddParameter(name, true);
+                            }
+                        }
+                    }
+
+                    var results = ps.Invoke();
+                    if (args.Length > 0)
+                    {
+                        string root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DiskCleaner");
+                        Directory.CreateDirectory(root);
+                        var sb = new StringBuilder();
+                        foreach (PSObject o in results) if (o != null) sb.AppendLine(o.ToString());
+                        if (ps.HadErrors)
+                        {
+                            foreach (ErrorRecord er in ps.Streams.Error) sb.AppendLine(er.ToString());
+                        }
+                        File.WriteAllText(Path.Combine(root, "launcher-test.txt"), sb.ToString());
+                        return ps.HadErrors ? 1 : 0;
+                    }
+
+                    if (ps.HadErrors)
+                    {
+                        var sb = new StringBuilder();
+                        foreach (ErrorRecord er in ps.Streams.Error) sb.AppendLine(er.ToString());
+                        MessageBox.Show("Disk Cleaner hit an error.\n\n" + sb.ToString(), "Disk Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return 1;
+                    }
+                    return 0;
+                }
             }
         }
         catch (Exception e)
@@ -69,12 +98,5 @@ static class Program
             MessageBox.Show("Disk Cleaner could not start.\n\n" + e.Message, "Disk Cleaner", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
-    }
-
-    static Stream Open(Assembly asm, string name)
-    {
-        Stream s = asm.GetManifestResourceStream(name);
-        if (s == null) throw new FileNotFoundException("Missing part of the app: " + name);
-        return s;
     }
 }

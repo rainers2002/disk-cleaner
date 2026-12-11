@@ -713,7 +713,9 @@ function Show-Details($c) {
 # Runs a script block in a background runspace with the engine loaded; $Sync carries status back to the window.
 function Start-Background([scriptblock]$Work, [object[]]$Arguments, [scriptblock]$OnDone) {
   $sync = [hashtable]::Synchronized(@{ Status = ''; Done = $false; Result = $null; Error = $null })
-  $rs = [runspacefactory]::CreateRunspace(); $rs.ApartmentState = 'STA'; $rs.Open()
+  $iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
+  $iss.AuthorizationManager = New-Object System.Management.Automation.AuthorizationManager 'DiskCleaner'
+  $rs = [runspacefactory]::CreateRunspace($iss); $rs.ApartmentState = 'STA'; $rs.Open()
   $ps = [PowerShell]::Create(); $ps.Runspace = $rs
   [void]$ps.AddScript({
       param($enginePath, $sync, $work, $arguments)

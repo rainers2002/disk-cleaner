@@ -11,8 +11,8 @@ PowerShell and .NET that come with Windows 10 and 11.
 ![Disk Cleaner preview](assets/app-preview.png)
 
 ## Download
-Get **Disk Cleaner.zip** from the [latest release](../../releases/latest), unzip it and double-click
-**`Disk Cleaner.exe`**. Windows 10 or 11, nothing to install.
+Get **Disk Cleaner.zip** from the [latest release](../../releases/latest), unzip the whole folder and double-click
+**`Disk Cleaner.exe`** (or **`Disk Cleaner.cmd`** to launch directly via Windows PowerShell with zero compiled `.exe`). Windows 10 or 11, nothing to install.
 
 ## Example: what it flags vs. what it leaves alone
 
@@ -66,21 +66,21 @@ In the app, **Add to desktop** puts a shortcut on your desktop.
 - Every clean is logged to `%LOCALAPPDATA%\DiskCleaner\logs`.
 
 ## Give it to someone
-Send just **`Disk Cleaner.exe`**: everything is packed inside it. On start it unpacks its scripts to
-`%LOCALAPPDATA%\DiskCleaner\app` and runs them with the PowerShell that comes with Windows.
-The exe is not code-signed, so on another PC Windows SmartScreen may say "Windows protected your PC";
-click **More info > Run anyway**.
+Send **`Disk Cleaner.zip`** (or the unzipped folder): `Disk Cleaner.exe` hosts Windows PowerShell directly in-process and runs the readable `DiskCleaner.ps1` / `Engine.ps1` scripts right beside it in the folder (no embedded payloads or temp-folder extraction). Anyone who prefers not to run an unsigned `.exe` can inspect the scripts and double-click **`Disk Cleaner.cmd`** instead.
+If Windows SmartScreen says "Windows protected your PC" on `Disk Cleaner.exe`, click **More info > Run anyway**.
 
 ## Rebuild the exe after a change
-The scripts are packed into the exe, so after editing any app file run:
+To recompile `Disk Cleaner.exe` from `build\Launcher.cs`, run:
 `powershell -ExecutionPolicy Bypass -File build\build-exe.ps1`
 (It uses the C# compiler that ships with Windows; nothing to install.)
 
 ## Change the look
 Use the **Dark mode** switch in the top-right header to toggle between Dark and Light mode (your choice is saved automatically in `%LOCALAPPDATA%\DiskCleaner\settings.json`). Both `LightPalette` and `DarkPalette`, along with all fonts and shapes, live in `Theme.xaml`.
 
-## Checksums (v1.1)
+## Verification (VirusTotal & SHA-256)
+- **VirusTotal (`Disk Cleaner.exe`)**: [5 / 69](https://www.virustotal.com/gui/file/ccc5bc082de277f9be551b5ffeba211c4b086960f0e560583688a0723ceaff0b/detection) — Microsoft Defender, CrowdStrike, SentinelOne, Avira, and 60+ other engines report clean (`0` detections); 5 generic ML/heuristic engines flag the unsigned `.NET` PowerShell host (`Disk Cleaner.exe`). Prefer zero compiled `.exe`? Double-click **`Disk Cleaner.cmd`** instead — every `.ps1` / `.cs` / `.xaml` file sits openly in the unzipped folder.
+
 | File | SHA-256 |
 |---|---|
-| `Disk Cleaner.exe` | `666AB83D9564DA6131B572BDCB5AA364A028B3D3615AF6E34A560CD8D8849DC2` |
-| `Disk Cleaner.zip` | `D78AC446A839A9B25832D46208747E7C8EF38DAADE131EE533E846B2B867BBC3` |
+| `Disk Cleaner.exe` | `CCC5BC082DE277F9BE551B5FFEBA211C4B086960F0E560583688A0723CEAFF0B` |
+| `Disk Cleaner.zip` | `0C28815FC514FCFC1E3F00A4A5655A0178EF6D62911BD29FED3646AAEBCB203C` |
