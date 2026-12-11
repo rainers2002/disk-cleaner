@@ -117,9 +117,11 @@ function Get-Blockers($c) {
 # Each returns DiskCleaner.Candidate objects. $S = scan result, $Set = settings.
 
 function Find-GpuCaches($S, $Set) {
+  $drv = $S.Root.Substring(0, 2)
   $paths = @("$env:LOCALAPPDATA\NVIDIA\DXCache", "$env:LOCALAPPDATA\NVIDIA\GLCache", "$script:LocalLow\NVIDIA\DXCache",
              "$script:LocalLow\NVIDIA\PerDriverVersion\DXCache", "$env:LOCALAPPDATA\D3DSCache", "$env:LOCALAPPDATA\AMD\DxCache",
-             "$env:LOCALAPPDATA\AMD\DxcCache", "$env:LOCALAPPDATA\AMD\GLCache", "$script:LocalLow\Intel\ShaderCache", "$env:LOCALAPPDATA\Intel\ShaderCache")
+             "$env:LOCALAPPDATA\AMD\DxcCache", "$env:LOCALAPPDATA\AMD\GLCache", "$script:LocalLow\Intel\ShaderCache", "$env:LOCALAPPDATA\Intel\ShaderCache") |
+           Where-Object { $_.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase) }
   $hit = @($paths | Where-Object { $S.SizeOf($_) -gt 0 })
   $sum = ($hit | ForEach-Object { $S.SizeOf($_) } | Measure-Object -Sum).Sum
   if ($sum -ge $Set.MinMB * 1MB) {
@@ -183,25 +185,30 @@ function Find-AppCaches($S, $Set) {
 }
 
 function Find-TempAndDumps($S, $Set) {
+  $drv = $S.Root.Substring(0, 2)
   $cut = $script:Now.AddDays(-7)
-  $old = foreach ($it in Get-ChildItem -LiteralPath $env:TEMP -Force -ErrorAction SilentlyContinue) {
-    if ($it.Name -in 'claude') { continue }
-    if ($it.PSIsContainer) { $n = $S.Find($it.FullName); $newest = if ($n) { $n.Newest } else { $it.LastWriteTime }; $size = if ($n) { $n.Total } else { 0 } }
-    else { $newest = $it.LastWriteTime; $size = $it.Length }
-    if ($newest -lt $cut -and $it.LastWriteTime -lt $cut) { [pscustomobject]@{ Path = $it.FullName; Size = $size } }
-  }
-  $sum = ($old | Measure-Object -Property Size -Sum).Sum
-  if ($sum -ge 20MB) {
-    New-Candidate 'Caches' 'Temporary files older than 7 days' @($old | ForEach-Object Path) $sum 'safe' 'DeletePaths' `
-      -Reason 'Leftovers in your Temp folder that nothing has touched for a week. Anything in use is skipped.'
+  if ($env:TEMP -and $env:TEMP.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) {
+    $old = foreach ($it in Get-ChildItem -LiteralPath $env:TEMP -Force -ErrorAction SilentlyContinue) {
+      if ($it.Name -in 'claude') { continue }
+      if ($it.PSIsContainer) { $n = $S.Find($it.FullName); $newest = if ($n) { $n.Newest } else { $it.LastWriteTime }; $size = if ($n) { $n.Total } else { 0 } }
+      else { $newest = $it.LastWriteTime; $size = $it.Length }
+      if ($newest -lt $cut -and $it.LastWriteTime -lt $cut) { [pscustomobject]@{ Path = $it.FullName; Size = $size } }
+    }
+    $sum = ($old | Measure-Object -Property Size -Sum).Sum
+    if ($sum -ge 20MB) {
+      New-Candidate 'Caches' 'Temporary files older than 7 days' @($old | ForEach-Object Path) $sum 'safe' 'DeletePaths' `
+        -Reason 'Leftovers in your Temp folder that nothing has touched for a week. Anything in use is skipped.'
+    }
   }
   foreach ($d in @(@("$env:LOCALAPPDATA\CrashDumps", 'App crash dumps'), @("$env:LOCALAPPDATA\Microsoft\Windows\WER", 'Windows error reports (yours)'))) {
+    if (-not $d[0].StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) { continue }
     $sz = $S.SizeOf($d[0])
     if ($sz -ge 20MB) { New-Candidate 'Caches' $d[1] @($d[0]) $sz 'safe' 'DeleteContents' -Reason 'Crash reports kept for troubleshooting. Safe to delete unless you are sending them to a developer.' }
   }
 }
 
 function Find-PackageCaches($S, $Set) {
+  $drv = $S.Root.Substring(0, 2)
   $rules = @(
     @("$env:LOCALAPPDATA\npm-cache", 'npm download cache', 'safe', 'npm downloads packages again when a project needs them.'),
     @("$env:LOCALAPPDATA\pip\cache", 'pip download cache', 'safe', 'pip downloads packages again when needed.'),
@@ -214,6 +221,7 @@ function Find-PackageCaches($S, $Set) {
     @("$env:LOCALAPPDATA\ms-playwright", 'Playwright test browsers', 'likely', 'Downloaded again with "npx playwright install".')
   )
   foreach ($r in $rules) {
+    if (-not $r[0].StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) { continue }
     $sz = $S.SizeOf($r[0])
     if ($sz -ge $Set.MinMB * 1MB) { New-Candidate 'Developer' $r[1] @($r[0]) $sz $r[2] 'DeleteContents' -Reason $r[3] }
   }
@@ -221,6 +229,7 @@ function Find-PackageCaches($S, $Set) {
 
 # Apps that auto-update into app-x.y.z folders (Discord, Gemini, Slack, ...) keep old versions around.
 function Find-AppLeftovers($S, $Set) {
+  if (-not $env:LOCALAPPDATA.StartsWith($S.Root.Substring(0, 2), [StringComparison]::OrdinalIgnoreCase)) { return }
   foreach ($app in $S.Children($env:LOCALAPPDATA)) {
     $vers = @($S.ChildrenOf($app) | Where-Object { $_.Name -match '^app-(\d+(\.\d+)*)$' })
     if ($vers.Count -ge 2) {
@@ -268,12 +277,18 @@ function Find-DevArtifacts($S, $Set) {
 }
 
 function Find-AiModels($S, $Set) {
+  $drv = $S.Root.Substring(0, 2)
   $ol = "$env:USERPROFILE\.ollama\models"
-  $sz = $S.SizeOf($ol)
-  if ($sz -ge $Set.MinMB * 1MB) { New-Candidate 'AI models' 'Ollama models (all)' @($ol) $sz 'review' 'DeleteFolder' -Close @('ollama', 'ollama app') -Reason 'Every model downloaded with Ollama. To remove just one, use "ollama rm <name>" instead. Models can be downloaded again.' }
-  foreach ($pub in $S.Children("$env:USERPROFILE\.lmstudio\models")) {
-    foreach ($m in $S.ChildrenOf($pub)) {
-      if ($m.Total -ge $Set.MinMB * 1MB) { New-Candidate 'AI models' "LM Studio model: $($m.Name)" @($m.Path) $m.Total 'review' 'DeleteFolder' -Close @('LM Studio') -LastUsed (Format-Ago $m.Newest) -Reason 'A local AI model. It can be downloaded again in LM Studio.' }
+  if ($ol.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) {
+    $sz = $S.SizeOf($ol)
+    if ($sz -ge $Set.MinMB * 1MB) { New-Candidate 'AI models' 'Ollama models (all)' @($ol) $sz 'review' 'DeleteFolder' -Close @('ollama', 'ollama app') -Reason 'Every model downloaded with Ollama. To remove just one, use "ollama rm <name>" instead. Models can be downloaded again.' }
+  }
+  $lms = "$env:USERPROFILE\.lmstudio\models"
+  if ($lms.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) {
+    foreach ($pub in $S.Children($lms)) {
+      foreach ($m in $S.ChildrenOf($pub)) {
+        if ($m.Total -ge $Set.MinMB * 1MB) { New-Candidate 'AI models' "LM Studio model: $($m.Name)" @($m.Path) $m.Total 'review' 'DeleteFolder' -Close @('LM Studio') -LastUsed (Format-Ago $m.Newest) -Reason 'A local AI model. It can be downloaded again in LM Studio.' }
+      }
     }
   }
   # Hugging Face style caches (models--org--name), wherever an app keeps them.
@@ -388,7 +403,9 @@ function Find-Programs($S, $Set) {
     if ($p.DisplayName -match 'Redistributable|Runtime|Driver|Update for|SDK|Microsoft Edge|Windows App|Microsoft 365|Office') { continue }
     $loc = ("$($p.InstallLocation)".Trim('"') -replace '/', '\').TrimEnd('\')
     # Only programs that live on the scanned drive and are really there (e.g. not on an unplugged D: drive)
-    if ($loc -and (-not $loc.StartsWith($S.Root.Substring(0, 2), [StringComparison]::OrdinalIgnoreCase) -or -not [IO.Directory]::Exists($loc))) { continue }
+    if ($loc) {
+      if (-not $loc.StartsWith($S.Root.Substring(0, 2), [StringComparison]::OrdinalIgnoreCase) -or -not [IO.Directory]::Exists($loc)) { continue }
+    } elseif (-not $S.Root.StartsWith($env:SystemDrive, [StringComparison]::OrdinalIgnoreCase)) { continue }
     if ($loc -and -not $seen.Add($loc)) { continue }   # two entries sharing one folder (e.g. League of Legends + TFT): count it once
     $sz = if ($loc) { $S.SizeOf($loc) } else { -1 }
     if ($sz -lt 0 -and $p.EstimatedSize) { $sz = [long]$p.EstimatedSize * 1KB }
@@ -416,7 +433,7 @@ function Get-DownloadVerdict {
 
 function Find-Downloads($S, $Set) {
   $dl = Get-DownloadsFolder
-  if (-not (Test-Path -LiteralPath $dl)) { return }
+  if (-not $dl -or -not $dl.StartsWith($S.Root.Substring(0, 2), [StringComparison]::OrdinalIgnoreCase) -or -not (Test-Path -LiteralPath $dl)) { return }
   $progs = @(Get-InstalledPrograms)
   foreach ($f in Get-ChildItem -LiteralPath $dl -File -Force -ErrorAction SilentlyContinue) {
     if ($f.Length -lt 10MB) { continue }
@@ -481,10 +498,12 @@ function Find-BigFiles($S, $Set, $Claimed) {
 }
 
 function Find-RecycleBin($S, $Set) {
+  $drv = $S.Root.Substring(0, 2)
   try { $rb = (New-Object -ComObject Shell.Application).NameSpace(10) } catch { return }
   $work = @([Environment]::GetFolderPath('MyDocuments'), [Environment]::GetFolderPath('Desktop')) | ForEach-Object { $_.ToLowerInvariant() }
   foreach ($i in @($rb.Items())) {
     $store = $i.Path
+    if (-not $store -or -not $store.StartsWith($drv, [StringComparison]::OrdinalIgnoreCase)) { continue }
     if ((Split-Path $store -Leaf) -notlike '$R*') { continue }
     $size = if ($i.IsFolder) { [DiskCleaner.Scanner]::Measure($store) } else { [long]$i.Size }
     if ($size -lt 1MB) { continue }
@@ -544,20 +563,26 @@ function Find-WindowsItems($S, $Set) {
 function Invoke-Scan([string]$Drive, $Sync) {
   $script:Now = Get-Date; $script:CandId = 0; Reset-Guards
   $set = Get-Settings
+  $drvLetter = $Drive.Substring(0, 2)
+  $onSys = $drvLetter.Equals($env:SystemDrive, [StringComparison]::OrdinalIgnoreCase)
   if ($Sync) { $Sync.Status = "Scanning $Drive ..." }
   $S = [DiskCleaner.Scanner]::Run($Drive, 50MB)
   $claimed = New-Object 'System.Collections.Generic.HashSet[string]'
   $all = New-Object System.Collections.Generic.List[object]
   $steps = @(
-    @('Windows items', { Find-WindowsItems $S $set }), @('graphics caches', { Find-GpuCaches $S $set }), @('app caches', { Find-AppCaches $S $set }),
-    @('temp files', { Find-TempAndDumps $S $set }), @('developer caches', { Find-PackageCaches $S $set }), @('leftovers', { Find-AppLeftovers $S $set }),
-    @('project folders', { Find-DevArtifacts $S $set }), @('AI models', { Find-AiModels $S $set }), @('games', { Find-Games $S $set }),
-    @('programs', { Find-Programs $S $set }), @('Downloads', { Find-Downloads $S $set }), @('duplicates', { Find-Duplicates $S $set $Sync }),
-    @('big files', { Find-BigFiles $S $set $claimed }), @('the Recycle Bin', { Find-RecycleBin $S $set })
+    @('Windows items', { if ($onSys) { Find-WindowsItems $S $set } }),
+    @('graphics caches', { Find-GpuCaches $S $set }), @('app caches', { Find-AppCaches $S $set }),
+    @('temp files', { Find-TempAndDumps $S $set }), @('developer caches', { Find-PackageCaches $S $set }),
+    @('leftovers', { Find-AppLeftovers $S $set }), @('project folders', { Find-DevArtifacts $S $set }),
+    @('AI models', { Find-AiModels $S $set }), @('games', { Find-Games $S $set }),
+    @('programs', { Find-Programs $S $set }), @('Downloads', { Find-Downloads $S $set }),
+    @('duplicates', { Find-Duplicates $S $set $Sync }), @('big files', { Find-BigFiles $S $set $claimed }),
+    @('the Recycle Bin', { Find-RecycleBin $S $set })
   )
   $errors = @()
   foreach ($st in $steps) {
-    if ($Sync) { $Sync.Status = "Looking for $($st[0]) ..." }
+    if ([DiskCleaner.Scanner]::Cancel) { break }
+    if ($Sync) { $Sync.Status = "Looking for $($st[0]) on $drvLetter ..." }
     try {
       foreach ($c in @(& $st[1])) {
         if (-not $c) { continue }

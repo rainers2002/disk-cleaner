@@ -123,8 +123,10 @@ namespace DiskCleaner
 
     public static class Scanner
     {
-        public static volatile int FilesSeen;   // read by the UI for progress
-        public static volatile bool Cancel;
+        static volatile int filesSeen;
+        static volatile bool cancel;
+        public static int FilesSeen { get { return filesSeen; } set { filesSeen = value; } }   // read by the UI for progress
+        public static bool Cancel { get { return cancel; } set { cancel = value; } }
 
         const FileAttributes RecallOnDataAccess = (FileAttributes)0x400000;
         const FileAttributes RecallOnOpen = (FileAttributes)0x40000;

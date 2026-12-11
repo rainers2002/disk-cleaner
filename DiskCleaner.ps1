@@ -105,10 +105,15 @@ $win = New-Window @"
               <TextBlock x:Name="UsageSmall" Foreground="{DynamicResource Ink2}" FontSize="15" VerticalAlignment="Bottom" Margin="10,0,0,4"/>
             </StackPanel>
             <ProgressBar x:Name="UsageBar" Style="{StaticResource Bar}" Maximum="100" Margin="0,12,0,0"/>
+            <StackPanel x:Name="ScanPanel" Visibility="Collapsed" Margin="0,12,0,0">
+              <ProgressBar x:Name="ScanBar" Style="{StaticResource ScanBar}"/>
+              <TextBlock x:Name="ScanBannerText" Foreground="{DynamicResource Accent}" FontSize="12" FontWeight="SemiBold" Margin="0,6,0,0" Text="Scanning... drive switching and cleaning are paused until complete."/>
+            </StackPanel>
           </StackPanel>
           <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="36,0,0,0" MinWidth="230">
             <Button x:Name="ScanBtn" Style="{StaticResource Primary}" Content="Scan" FontSize="14" Padding="34,9" HorizontalAlignment="Right" Margin="0"/>
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button x:Name="ScanAllBtn" Style="{StaticResource Link}" Content="Scan all drives" FontSize="12.5" Padding="4,2" HorizontalAlignment="Right" Margin="0,4,0,0" Visibility="Collapsed"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
               <Grid x:Name="Busy" Width="14" Height="14" Margin="0,0,8,0" Visibility="Collapsed" VerticalAlignment="Center">
                 <Ellipse Stroke="{DynamicResource TrackBg}" StrokeThickness="2"/>
                 <Ellipse Stroke="{DynamicResource Accent}" StrokeThickness="2" StrokeDashArray="5 14" RenderTransformOrigin="0.5,0.5">
@@ -140,8 +145,20 @@ $win = New-Window @"
               </DataTemplate></ListBox.ItemTemplate>
             </ListBox>
             <Grid Grid.Column="1" Margin="16,0,0,0">
-              <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-              <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="1.75*" MinHeight="150"/>
+                <RowDefinition Height="14"/>
+                <RowDefinition Height="*" MinHeight="135"/>
+              </Grid.RowDefinitions>
+              <DockPanel Grid.Row="0" Margin="2,0,2,10" LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Ellipse x:Name="ScopeDot" Width="8" Height="8" Fill="{DynamicResource Ink3}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="ScopeText" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Ink}" VerticalAlignment="Center"/>
+                  <TextBlock x:Name="ScopeSub" FontSize="12" Foreground="{DynamicResource Ink2}" VerticalAlignment="Center" Margin="10,0,0,0"/>
+                </StackPanel>
+              </DockPanel>
+              <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <Grid Grid.Column="0" Margin="0,0,7,0">
                   <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
@@ -189,9 +206,11 @@ $win = New-Window @"
                   </DockPanel>
                 </Grid>
               </Grid>
-              <Grid Grid.Row="1" Margin="0,14,0,0">
+              <GridSplitter x:Name="CleanSplitter" Grid.Row="2" Style="{StaticResource HSplitter}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            ResizeDirection="Rows" ResizeBehavior="PreviousAndNext" ToolTip="Drag to resize item lists and details"/>
+              <Grid Grid.Row="3">
                 <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
-                <ScrollViewer Margin="20,12,12,10" MaxHeight="104" VerticalScrollBarVisibility="Auto">
+                <ScrollViewer Margin="20,14,12,14" VerticalScrollBarVisibility="Auto">
                   <StackPanel>
                     <TextBlock x:Name="DetailTitle" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" Text="Select an item"/>
                     <TextBlock x:Name="DetailMeta" Foreground="{DynamicResource Ink2}" FontSize="12.5" Margin="0,2,0,6"/>
@@ -205,40 +224,46 @@ $win = New-Window @"
         </TabItem>
         <TabItem Header="Space">
           <Grid>
-            <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
-            <Grid Margin="0,0,9,0">
-              <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
-              <DockPanel Margin="18,16,10,8">
-                <TextBlock DockPanel.Dock="Top" Text="Largest folders" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,8"/>
-                <DataGrid x:Name="TopGrid" IsReadOnly="True" RowHeight="36">
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="85" FontWeight="SemiBold"/>
-                    <DataGridTemplateColumn Header="" Width="110" SortMemberPath="Bytes"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-                      <ProgressBar Value="{Binding Share}" Maximum="100" Style="{StaticResource Bar}" Height="6"/>
-                    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Folder" Width="*" SortMemberPath="Path"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-                      <TextBlock Text="{Binding Path}" Style="{StaticResource Strong}"/>
-                    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                    <DataGridTemplateColumn Header="Changed" Width="100" SortMemberPath="Changed"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-                      <TextBlock Text="{Binding Changed}" Style="{StaticResource Muted}"/>
-                    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                  </DataGrid.Columns>
-                </DataGrid>
-              </DockPanel>
-            </Grid>
-            <Grid Grid.Column="1" Margin="9,0,0,0">
-              <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
-              <DockPanel Margin="18,16,10,8">
-                <TextBlock DockPanel.Dock="Top" Text="Largest files" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,8"/>
-                <DataGrid x:Name="FilesGrid" IsReadOnly="True" RowHeight="36">
-                  <DataGrid.Columns>
-                    <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="85" FontWeight="SemiBold"/>
-                    <DataGridTemplateColumn Header="File" Width="*" SortMemberPath="Path"><DataGridTemplateColumn.CellTemplate><DataTemplate>
-                      <TextBlock Text="{Binding Path}" Style="{StaticResource Strong}" ToolTip="{Binding Path}"/>
-                    </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-                  </DataGrid.Columns>
-                </DataGrid>
-              </DockPanel>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <TextBlock x:Name="SpaceScopeText" Grid.Row="0" FontSize="12.5" Foreground="{DynamicResource Ink2}" Margin="2,0,0,10"/>
+            <Grid Grid.Row="1">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="3*" MinWidth="260"/><ColumnDefinition Width="14"/><ColumnDefinition Width="2*" MinWidth="220"/></Grid.ColumnDefinitions>
+              <Grid Grid.Column="0">
+                <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
+                <DockPanel Margin="18,16,10,8">
+                  <TextBlock DockPanel.Dock="Top" Text="Largest folders" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,8"/>
+                  <DataGrid x:Name="TopGrid" IsReadOnly="True" RowHeight="36">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="85" FontWeight="SemiBold"/>
+                      <DataGridTemplateColumn Header="" Width="110" SortMemberPath="Bytes"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                        <ProgressBar Value="{Binding Share}" Maximum="100" Style="{StaticResource Bar}" Height="6"/>
+                      </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                      <DataGridTemplateColumn Header="Folder" Width="*" SortMemberPath="Path"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                        <TextBlock Text="{Binding Path}" Style="{StaticResource Strong}"/>
+                      </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                      <DataGridTemplateColumn Header="Changed" Width="100" SortMemberPath="Changed"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                        <TextBlock Text="{Binding Changed}" Style="{StaticResource Muted}"/>
+                      </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </DockPanel>
+              </Grid>
+              <GridSplitter x:Name="SpaceSplitter" Grid.Column="1" Style="{StaticResource VSplitter}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                            ResizeDirection="Columns" ResizeBehavior="PreviousAndNext" ToolTip="Drag to resize folder and file tables"/>
+              <Grid Grid.Column="2">
+                <Border Background="{DynamicResource Card}" BorderBrush="{DynamicResource CardBorder}" BorderThickness="1" CornerRadius="16" Effect="{DynamicResource Soft}"/>
+                <DockPanel Margin="18,16,10,8">
+                  <TextBlock DockPanel.Dock="Top" Text="Largest files" FontSize="15" FontWeight="SemiBold" Margin="2,0,0,8"/>
+                  <DataGrid x:Name="FilesGrid" IsReadOnly="True" RowHeight="36">
+                    <DataGrid.Columns>
+                      <DataGridTextColumn Header="Size" Binding="{Binding SizeText}" SortMemberPath="Bytes" Width="85" FontWeight="SemiBold"/>
+                      <DataGridTemplateColumn Header="File" Width="*" SortMemberPath="Path"><DataGridTemplateColumn.CellTemplate><DataTemplate>
+                        <TextBlock Text="{Binding Path}" Style="{StaticResource Strong}" ToolTip="{Binding Path}"/>
+                      </DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                  </DataGrid>
+                </DockPanel>
+              </Grid>
             </Grid>
           </Grid>
         </TabItem>
@@ -271,10 +296,17 @@ $win = New-Window @"
 
 # Window + taskbar icon: the broom icon unpacked by Disk Cleaner.exe (otherwise PowerShell's own icon would show)
 $script:IconPath = Join-Path $PSScriptRoot 'DiskCleaner.ico'
-if (Test-Path -LiteralPath $script:IconPath) { try { $win.Icon = [Windows.Media.Imaging.BitmapFrame]::Create([Uri]$script:IconPath) } catch {} }
+if (Test-Path -LiteralPath $script:IconPath) {
+  try {
+    $ms = New-Object System.IO.MemoryStream (,[IO.File]::ReadAllBytes($script:IconPath))
+    $win.Icon = [Windows.Media.Imaging.BitmapFrame]::Create($ms, [Windows.Media.Imaging.BitmapCreateOptions]::None, [Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+    $ms.Dispose()
+  } catch {}
+}
 
 $ui = @{}
-foreach ($n in 'Root', 'AppLogo', 'DriveList', 'ScanBtn', 'ShortcutBtn', 'ProtectBtn', 'DarkMode', 'UsageBar', 'UsageBig', 'UsageSmall', 'Busy', 'StatusText', 'Tabs', 'CatList',
+foreach ($n in 'Root', 'AppLogo', 'DriveList', 'ScanBtn', 'ScanAllBtn', 'ScanPanel', 'ScanBar', 'ScanBannerText', 'ShortcutBtn', 'ProtectBtn', 'DarkMode',
+               'UsageBar', 'UsageBig', 'UsageSmall', 'Busy', 'StatusText', 'Tabs', 'CatList', 'ScopeDot', 'ScopeText', 'ScopeSub', 'CleanSplitter', 'SpaceScopeText', 'SpaceSplitter',
                'ListSafe', 'ListLikely', 'ListReview', 'SumSafe', 'SumLikely', 'SumReview', 'AllSafe', 'AllLikely', 'AllReview', 'EmptySafe', 'EmptyLikely', 'EmptyReview',
                'DetailTitle', 'DetailMeta', 'DetailReason', 'DetailPaths', 'TopGrid', 'FilesGrid', 'LogBox', 'SelText', 'SelSub', 'CleanBtn', 'TestRun', 'NoneBtn') {
   $ui[$n] = $win.FindName($n)
@@ -622,8 +654,12 @@ $script:Cols[0].View.Filter = [Predicate[object]] { param($o) $o.Safety -eq 'saf
 $script:Cols[1].View.Filter = [Predicate[object]] { param($o) $o.Safety -eq 'likely' -and ((-not $script:CatFilter) -or $o.Category -eq $script:CatFilter) }
 $script:Cols[2].View.Filter = [Predicate[object]] { param($o) $o.Safety -eq 'review' -and ((-not $script:CatFilter) -or $o.Category -eq $script:CatFilter) }
 $script:Scanned = $false
+$script:DriveCache = @{}
+$script:NextCandId = 1
+$script:UpdatingDrives = $false
+$script:ActiveJobMode = ''
 
-# Puts scan results into the three cards. Safe items start ticked.
+# Registers scanned items into the window (or per-drive cache). Safe items start ticked.
 function Add-Results($Candidates) {
   foreach ($c in $Candidates) {
     # Safe items start ticked - but not ones whose size is unknown until they run (they would ask for admin for maybe nothing)
@@ -631,14 +667,23 @@ function Add-Results($Candidates) {
     $script:Items.Add($c)
   }
   $script:Scanned = $true
+  $sel = $ui.DriveList.SelectedItem
+  if ($sel -and -not $sel.IsAll) {
+    $script:DriveCache[$sel.Root] = @{ Scanned = $true; Items = @($script:Items); TopFolders = @(); BigFiles = @(); FilesSeen = 0; Seconds = 0; Denied = 0; ScannedAt = (Get-Date); Summary = "$($script:Items.Count) items" }
+  }
   Update-Categories
 }
 
 # Per card: "3 items  .  24.8 GB", an empty-state line, and a Select all / Clear link.
 function Update-Columns {
+  $sel = $ui.DriveList.SelectedItem
+  $emptyMsg = if ($script:Scanned) { 'Nothing in this group' }
+              elseif ($sel -and $sel.IsAll) { 'Press Scan all to inspect every drive' }
+              elseif ($sel) { "Press Scan to inspect $($sel.Root)" }
+              else { 'Press Scan to begin' }
   foreach ($col in $script:Cols) {
     $rows = @($col.View)
-    $col.Empty.Text = if ($script:Scanned) { 'Nothing in this group' } else { 'Press Scan to begin' }
+    $col.Empty.Text = $emptyMsg
     $col.Empty.Visibility = if ($rows.Count) { 'Collapsed' } else { 'Visible' }
     $col.Sum.Text = if ($rows.Count) { "$($rows.Count) items$($script:Dot)$(Format-Size (($rows | Measure-Object Bytes -Sum).Sum))" } else { $col.Hint }
     $tickable = @($rows | Where-Object { $_.Action -ne 'Manual' })
@@ -650,23 +695,136 @@ $script:Job = $null
 
 function Write-Log([string]$t) { $line = "{0}   {1}`r`n" -f (Get-Date -Format 'HH:mm:ss'), $t; $ui.LogBox.AppendText($line); $ui.LogBox.ScrollToEnd() }
 
+function Clear-Details {
+  $ui.DetailTitle.Text = 'Select an item'
+  $ui.DetailMeta.Text = ''
+  $ui.DetailReason.Text = 'Click any item to see what it is, why it is safe or not, and exactly which files it covers.'
+  $ui.DetailPaths.Text = ''
+}
+
+function Get-RealDrives {
+  @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object {
+      $label = if ($_.VolumeLabel) { $_.VolumeLabel } else { 'Local Disk' }
+      $base = "$($_.Name.TrimEnd('\'))  $label"
+      [pscustomobject]@{ BaseLabel = $base; Label = $base; Root = $_.Name; IsAll = $false }
+    })
+}
+
 function Update-Drives {
   $keep = if ($ui.DriveList.SelectedItem) { $ui.DriveList.SelectedItem.Root } else { $env:SystemDrive + '\' }
-  $drives = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } | ForEach-Object {
-      $label = if ($_.VolumeLabel) { $_.VolumeLabel } else { 'Local Disk' }
-      [pscustomobject]@{ Label = "$($_.Name.TrimEnd('\'))  $label"; Root = $_.Name } })
-  $ui.DriveList.ItemsSource = $drives
-  $ui.DriveList.SelectedItem = ($drives | Where-Object Root -eq $keep | Select-Object -First 1)
-  if (-not $ui.DriveList.SelectedItem -and $drives.Count) { $ui.DriveList.SelectedIndex = 0 }
-  Update-Usage
+  $real = @(Get-RealDrives)
+  $chips = foreach ($d in $real) {
+    $mark = if ($script:DriveCache.ContainsKey($d.Root)) { "  $([char]0x2713)" } else { '' }
+    [pscustomobject]@{ BaseLabel = $d.BaseLabel; Label = "$($d.BaseLabel)$mark"; Root = $d.Root; IsAll = $false }
+  }
+  $allChips = @($chips)
+  if ($real.Count -gt 1) {
+    $allChips += [pscustomobject]@{ BaseLabel = 'All drives'; Label = 'All drives'; Root = 'ALL'; IsAll = $true }
+    $ui.ScanAllBtn.Visibility = 'Visible'
+  } else {
+    $ui.ScanAllBtn.Visibility = 'Collapsed'
+  }
+  $script:UpdatingDrives = $true
+  try {
+    $ui.DriveList.ItemsSource = $allChips
+    $ui.DriveList.SelectedItem = ($allChips | Where-Object Root -eq $keep | Select-Object -First 1)
+    if (-not $ui.DriveList.SelectedItem -and $allChips.Count) { $ui.DriveList.SelectedIndex = 0 }
+  } finally {
+    $script:UpdatingDrives = $false
+  }
+  Switch-DriveView
 }
+
 function Update-Usage {
-  if (-not $ui.DriveList.SelectedItem) { return }
-  $d = New-Object IO.DriveInfo ($ui.DriveList.SelectedItem.Root)
+  $sel = $ui.DriveList.SelectedItem
+  if (-not $sel) { return }
+  if ($sel.IsAll) {
+    $drives = @([IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady })
+    if (-not $drives.Count) { return }
+    $tot = ($drives | Measure-Object TotalSize -Sum).Sum
+    $free = ($drives | Measure-Object AvailableFreeSpace -Sum).Sum
+    $used = $tot - $free
+    $ui.UsageBar.Value = if ($tot -gt 0) { [math]::Round(100.0 * $used / $tot) } else { 0 }
+    $ui.UsageBig.Text = "$(Format-Size $free) available"
+    $ui.UsageSmall.Text = "of $(Format-Size $tot)$($script:Dot)$(Format-Size $used) used across $($drives.Count) drives"
+    return
+  }
+  $d = New-Object IO.DriveInfo ($sel.Root)
+  if (-not $d.IsReady -or $d.TotalSize -le 0) {
+    $ui.UsageBar.Value = 0
+    $ui.UsageBig.Text = "$($sel.Root) unavailable"
+    $ui.UsageSmall.Text = ''
+    return
+  }
   $used = $d.TotalSize - $d.AvailableFreeSpace
   $ui.UsageBar.Value = [math]::Round(100.0 * $used / $d.TotalSize)
   $ui.UsageBig.Text = "$(Format-Size $d.AvailableFreeSpace) available"
   $ui.UsageSmall.Text = "of $(Format-Size $d.TotalSize)$($script:Dot)$(Format-Size $used) used"
+}
+
+function Switch-DriveView {
+  Update-Usage
+  $sel = $ui.DriveList.SelectedItem
+  $script:Items.Clear()
+  $ui.TopGrid.ItemsSource = @()
+  $ui.FilesGrid.ItemsSource = @()
+  if (-not $sel) {
+    $script:Scanned = $false
+    Clear-Details; Update-Categories; Update-Selection
+    return
+  }
+  if ($sel.IsAll) {
+    $realCount = @(Get-RealDrives).Count
+    $cached = @($script:DriveCache.Values)
+    if ($cached.Count) {
+      $allTop = New-Object System.Collections.Generic.List[object]
+      $allBig = New-Object System.Collections.Generic.List[object]
+      foreach ($e in $cached) {
+        foreach ($c in $e.Items) { $script:Items.Add($c) }
+        foreach ($tf in $e.TopFolders) { $allTop.Add($tf) }
+        foreach ($bf in $e.BigFiles) { $allBig.Add($bf) }
+      }
+      $mergedTop = @($allTop | Sort-Object Total -Descending | Select-Object -First 300)
+      $mergedBig = @($allBig | Sort-Object Size -Descending | Select-Object -First 150)
+      Set-SpaceMap $mergedTop $mergedBig
+      $script:Scanned = $true
+      $safeSum = ($script:Items | Where-Object Safety -eq 'safe' | Measure-Object Bytes -Sum).Sum
+      $ui.ScopeDot.SetResourceReference([Windows.Shapes.Shape]::FillProperty, 'Accent')
+      $ui.ScopeText.Text = "Showing combined results ($($cached.Count) of $realCount drives scanned)"
+      $ui.ScopeSub.Text = "$($script:Items.Count) items$($script:Dot)$(Format-Size $safeSum) safe"
+      $ui.SpaceScopeText.Text = "Showing combined space usage across $($cached.Count) of $realCount drives"
+    } else {
+      $script:Scanned = $false
+      $ui.ScopeDot.SetResourceReference([Windows.Shapes.Shape]::FillProperty, 'Ink3')
+      $ui.ScopeText.Text = "All drives ($realCount fixed drives) - not scanned yet"
+      $ui.ScopeSub.Text = 'Press Scan all to scan every drive in one pass.'
+      $ui.SpaceScopeText.Text = 'No drives scanned yet.'
+    }
+  } else {
+    $root = $sel.Root
+    if ($script:DriveCache.ContainsKey($root)) {
+      $entry = $script:DriveCache[$root]
+      foreach ($c in $entry.Items) { $script:Items.Add($c) }
+      Set-SpaceMap $entry.TopFolders $entry.BigFiles
+      $script:Scanned = $true
+      $ui.ScopeDot.SetResourceReference([Windows.Shapes.Shape]::FillProperty, 'DotSafe')
+      $ui.ScopeText.Text = "Showing results for $($sel.BaseLabel)"
+      $ui.ScopeSub.Text = $entry.Summary
+      $ui.SpaceScopeText.Text = "Showing space usage for $($sel.BaseLabel)$($script:Dot)$($entry.Summary)"
+    } else {
+      $script:Scanned = $false
+      $ui.ScopeDot.SetResourceReference([Windows.Shapes.Shape]::FillProperty, 'Ink3')
+      $ui.ScopeText.Text = "$($sel.BaseLabel) - not scanned yet"
+      $ui.ScopeSub.Text = 'Press Scan to inspect this drive. Previously scanned drives stay cached.'
+      $ui.SpaceScopeText.Text = "$($sel.BaseLabel) has not been scanned yet."
+    }
+  }
+  if (-not $script:Job) {
+    $ui.ScanBtn.Content = if ($sel.IsAll) { 'Scan all' } else { 'Scan' }
+  }
+  Clear-Details
+  Update-Categories
+  Update-Selection
 }
 
 function Update-Categories {
@@ -690,28 +848,49 @@ function Update-Selection {
     $ui.SelText.Text = "$($sel.Count) selected$($script:Dot)$(Format-Size $bytes)"
     $ui.SelSub.Text = if ($adm) { "$adm need administrator permission (Windows asks once)." } else { 'Ready to clean.' }
   } else { $ui.SelText.Text = 'Nothing selected'; $ui.SelSub.Text = 'Tick items in the list to clean them.' }
-  $ui.CleanBtn.IsEnabled = ($sel.Count -gt 0 -and -not $script:Job)
+  $ui.CleanBtn.IsEnabled = ($sel.Count -gt 0 -and -not $script:Job -and -not $script:ActiveJobMode)
   if ($script:Cols) { Update-Columns }
   $ui.CleanBtn.Content = if ($ui.TestRun.IsChecked) { 'Test' } else { 'Clean' }
 }
 
-function Set-Busy([bool]$on) {
+function Set-Busy([bool]$on, [string]$mode = '') {
+  $script:ActiveJobMode = if ($on) { $mode } else { '' }
   $ui.Busy.Visibility = if ($on) { 'Visible' } else { 'Collapsed' }
-  $ui.ScanBtn.IsEnabled = -not $on; $ui.DriveList.IsEnabled = -not $on
+  $ui.ScanPanel.Visibility = if ($on) { 'Visible' } else { 'Collapsed' }
+  if ($on -and $mode -eq 'scan') {
+    $ui.ScanBtn.IsEnabled = $true
+    $ui.ScanBtn.Content = 'Cancel'
+    $ui.ScanBtn.Style = $win.FindResource('Danger')
+    $ui.ScanBannerText.Text = 'Scanning... drive switching and cleaning are paused until complete.'
+  } elseif ($on -and $mode -eq 'clean') {
+    $ui.ScanBtn.IsEnabled = $false
+    $ui.ScanBtn.Content = 'Cleaning...'
+    $ui.ScanBtn.Style = $win.FindResource('Primary')
+    $ui.ScanBannerText.Text = 'Cleaning selected items... controls are paused until complete.'
+  } else {
+    $ui.ScanBtn.IsEnabled = $true
+    $sel = $ui.DriveList.SelectedItem
+    $ui.ScanBtn.Content = if ($sel -and $sel.IsAll) { 'Scan all' } else { 'Scan' }
+    $ui.ScanBtn.Style = $win.FindResource('Primary')
+  }
+  foreach ($ctrl in $ui.DriveList, $ui.ScanAllBtn, $ui.NoneBtn, $ui.TestRun, $ui.AllSafe, $ui.AllLikely, $ui.AllReview, $ui.ListSafe, $ui.ListLikely, $ui.ListReview) {
+    $ctrl.IsEnabled = -not $on
+  }
   Update-Selection
 }
 
 function Show-Details($c) {
   if (-not $c) { return }
   $paths = @($c.Paths)
+  $drv = if ($paths.Count -and $paths[0] -match '^([A-Za-z]:\\)') { $matches[1] } else { '' }
   $ui.DetailTitle.Text = $c.Title
-  $ui.DetailMeta.Text = (@($c.SafetyText, $(if ($c.Bytes -gt 0) { $c.SizeText } else { 'size is measured when it runs' }), $(if ($c.Admin) { 'needs admin' }), $c.LastUsed) | Where-Object { $_ }) -join $script:Dot
+  $ui.DetailMeta.Text = (@($drv, $c.SafetyText, $(if ($c.Bytes -gt 0) { $c.SizeText } else { 'size is measured when it runs' }), $(if ($c.Admin) { 'needs admin' }), $c.LastUsed) | Where-Object { $_ }) -join $script:Dot
   $ui.DetailReason.Text = $c.Reason
-  $ui.DetailPaths.Text = (($paths | Select-Object -First 12) -join "`n") + $(if ($paths.Count -gt 12) { "`n... and $($paths.Count - 12) more" } else { '' })
+  $ui.DetailPaths.Text = (($paths | Select-Object -First 40) -join "`n") + $(if ($paths.Count -gt 40) { "`n... and $($paths.Count - 40) more" } else { '' })
 }
 
 # Runs a script block in a background runspace with the engine loaded; $Sync carries status back to the window.
-function Start-Background([scriptblock]$Work, [object[]]$Arguments, [scriptblock]$OnDone) {
+function Start-Background([scriptblock]$Work, [object[]]$Arguments, [scriptblock]$OnDone, [string]$Mode = 'scan') {
   $sync = [hashtable]::Synchronized(@{ Status = ''; Done = $false; Result = $null; Error = $null })
   $iss = [System.Management.Automation.Runspaces.InitialSessionState]::CreateDefault()
   $iss.AuthorizationManager = New-Object System.Management.Automation.AuthorizationManager 'DiskCleaner'
@@ -724,7 +903,7 @@ function Start-Background([scriptblock]$Work, [object[]]$Arguments, [scriptblock
       finally { $sync.Done = $true }
     }).AddArgument($script:EnginePath).AddArgument($sync).AddArgument($Work.ToString()).AddArgument($Arguments)
   $script:Job = @{ Sync = $sync; PS = $ps; Handle = $ps.BeginInvoke(); OnDone = $OnDone }
-  Set-Busy $true
+  Set-Busy $true $Mode
 }
 
 $timer = New-Object Windows.Threading.DispatcherTimer
@@ -733,6 +912,9 @@ $timer.Add_Tick({
     if ($script:Job) {
       $s = $script:Job.Sync
       $ui.StatusText.Text = if ($s.Status -like 'Scanning*') { '{0}  {1:N0} files' -f $s.Status, [DiskCleaner.Scanner]::FilesSeen } else { $s.Status }
+      if ($script:ActiveJobMode -eq 'scan') {
+        $ui.ScanBannerText.Text = "$($ui.StatusText.Text)$($script:Dot)Drive switching and cleaning are paused until scan finishes"
+      }
       if ($s.Done) {
         $j = $script:Job; $script:Job = $null
         try { $j.PS.EndInvoke($j.Handle) | Out-Null } catch {}
@@ -751,21 +933,74 @@ function Set-SpaceMap($TopFolders, $BigFiles) {
   $ui.FilesGrid.ItemsSource = @($BigFiles | ForEach-Object { [pscustomobject]@{ Path = $_.Path; Bytes = $_.Size; SizeText = (Format-Size $_.Size) } })
 }
 
+function Start-ScanDrives([string[]]$Drives) {
+  if ($script:Job -or -not $Drives.Count) { return }
+  [DiskCleaner.Scanner]::Cancel = $false
+  Write-Log "Scanning $($Drives -join ', ')"
+  $jobArgs = New-Object System.Collections.ArrayList
+  [void]$jobArgs.Add($Drives)
+  Start-Background -Mode 'scan' {
+    param($sync, $drives)
+    $list = @($drives)
+    $out = New-Object System.Collections.Generic.List[object]
+    for ($i = 0; $i -lt $list.Count; $i++) {
+      if ([DiskCleaner.Scanner]::Cancel) { break }
+      $d = $list[$i]
+      if ($list.Count -gt 1) { $sync.Status = "Scanning $d (drive $($i + 1) of $($list.Count)) ..." }
+      $res = Invoke-Scan $d $sync
+      if (-not [DiskCleaner.Scanner]::Cancel) { $out.Add($res) }
+    }
+    $wasCancelled = [bool][DiskCleaner.Scanner]::Cancel
+    [pscustomobject]@{ Results = $out.ToArray(); Cancelled = $wasCancelled }
+  } $jobArgs.ToArray() {
+    param($res)
+    $totalCands = 0; $totalSafe = [long]0
+    foreach ($r in $res.Results) {
+      foreach ($c in $r.Candidates) {
+        $c.Id = $script:NextCandId++
+        if ($c.Safety -eq 'safe' -and $c.Action -ne 'Manual' -and $c.Bytes -gt 0) { $c.Selected = $true }
+      }
+      $summary = "$($r.Candidates.Count) items$($script:Dot)$('{0:N0}' -f $r.Files) files$($script:Dot)$([math]::Round($r.Seconds))s"
+      $script:DriveCache[$r.Drive] = @{
+        Scanned = $true; Items = @($r.Candidates); TopFolders = @($r.TopFolders); BigFiles = @($r.BigFiles)
+        FilesSeen = $r.Files; Seconds = $r.Seconds; Denied = $r.Denied; ScannedAt = (Get-Date); Summary = $summary
+      }
+      $totalCands += $r.Candidates.Count
+      $totalSafe += ($r.Candidates | Where-Object Safety -eq 'safe' | Measure-Object Bytes -Sum).Sum
+      Write-Log ('Scan finished for {0}: {1:N0} files in {2:N0} s; {3} folders were not readable (normal without admin rights).' -f $r.Drive, $r.Files, $r.Seconds, $r.Denied)
+      foreach ($e in $r.Errors) { Write-Log "Rule problem ($($r.Drive)): $e" }
+    }
+    if ($res.Cancelled) {
+      $ui.StatusText.Text = 'Scan cancelled. Cached drives were kept.'
+      Write-Log 'Scan cancelled by user.'
+    } else {
+      $ui.StatusText.Text = "Found $totalCands items. $(Format-Size $totalSafe) can go right away."
+    }
+    Update-Drives
+  }
+}
+
 # ------------------------------------------------------------------ actions
 $ui.ScanBtn.Add_Click({
-    $drive = $ui.DriveList.SelectedItem.Root
-    $script:Items.Clear(); Update-Categories
-    Write-Log "Scanning $drive"
-    Start-Background { param($sync, $drive) Invoke-Scan $drive $sync } @($drive) {
-      param($r)
-      Add-Results $r.Candidates
-      Set-SpaceMap $r.TopFolders $r.BigFiles
-      $safe = ($r.Candidates | Where-Object Safety -eq 'safe' | Measure-Object Bytes -Sum).Sum
-      $ui.StatusText.Text = "Found $($r.Candidates.Count) items. $(Format-Size $safe) can go right away."
-      Write-Log ('Scan finished: {0:N0} files in {1:N0} s; {2} folders were not readable (normal without admin rights).' -f $r.Files, $r.Seconds, $r.Denied)
-      foreach ($e in $r.Errors) { Write-Log "Rule problem: $e" }
-      Update-Drives
+    if ($script:Job) {
+      if ($script:ActiveJobMode -eq 'scan') {
+        [DiskCleaner.Scanner]::Cancel = $true
+        $ui.ScanBtn.IsEnabled = $false
+        $ui.ScanBtn.Content = 'Cancelling...'
+        $ui.ScanBannerText.Text = 'Cancelling scan...'
+      }
+      return
     }
+    $sel = $ui.DriveList.SelectedItem
+    if (-not $sel) { return }
+    $targets = if ($sel.IsAll) { @(Get-RealDrives | ForEach-Object Root) } else { @($sel.Root) }
+    Start-ScanDrives $targets
+  })
+$ui.ScanAllBtn.Add_Click({
+    if ($script:Job) { return }
+    $allChip = @($ui.DriveList.ItemsSource | Where-Object IsAll | Select-Object -First 1)
+    if ($allChip) { $ui.DriveList.SelectedItem = $allChip }
+    Start-ScanDrives @(Get-RealDrives | ForEach-Object Root)
   })
 
 $ui.CatList.Add_SelectionChanged({
@@ -845,7 +1080,7 @@ foreach ($col in $script:Cols) {
 $ui.NoneBtn.Add_Click({ foreach ($c in $script:Items) { $c.Selected = $false } })
 $ui.TestRun.Add_Click({ Update-Selection })
 $ui.DarkMode.Add_Click({ Set-AppTheme $(if ($ui.DarkMode.IsChecked) { 'Dark' } else { 'Light' }) -Save })
-$ui.DriveList.Add_SelectionChanged({ Update-Usage })
+$ui.DriveList.Add_SelectionChanged({ if (-not $script:UpdatingDrives) { Switch-DriveView } })
 $ui.ProtectBtn.Add_Click({ Show-ProtectedDialog })
 
 # Shows what a clean did: frees finished items from the cards and explains anything skipped.
@@ -859,12 +1094,15 @@ function Show-CleanResult($res) {
   $appItems = @($res | Where-Object { $_.Status -match $closeRx })
   $problems = @($res | Where-Object { $_.Status -match '^(Skipped|Blocked|Could not|Error)' -and $_.Status -notmatch $closeRx })
   if (-not $isTest) {
-    # Finished items leave the cards; skipped ones stay ticked, with their reason under the name, ready for another try.
+    # Finished items leave the cards and per-drive cache; skipped ones stay ticked, with their reason under the name.
     $doneIds = @($res | Where-Object { $_.Status -notmatch '^(Skipped|Blocked|Could not|Error|Do this yourself|Steam asked)' } | ForEach-Object { [int]$_.Id })
     foreach ($c in @($script:Items | Where-Object { $doneIds -contains $_.Id })) { [void]$script:Items.Remove($c) }
+    foreach ($entry in $script:DriveCache.Values) {
+      $entry.Items = @($entry.Items | Where-Object { $doneIds -notcontains $_.Id })
+    }
     Update-Categories
   }
-  Update-Drives
+  Update-Usage
   # Turn process names into the names people know
   $nice = @{ brave = 'Brave'; chrome = 'Chrome'; msedge = 'Edge'; razerwdl = 'Razer Synapse'; RazerAppEngine = 'Razer Synapse'; steam = 'Steam'; olk = 'Outlook'
              EpicGamesLauncher = 'Epic Games Launcher'; copilotapp = 'Copilot'; 'MCHOSE HUB' = 'MCHOSE HUB'; CCleaner = 'CCleaner'; Code = 'VS Code'; 'ms-teams' = 'Teams' }
@@ -898,7 +1136,7 @@ $ui.CleanBtn.Add_Click({
     Write-Log "$(if ($test) { 'Test run' } else { 'Cleaning' }): $($sel.Count) items"
     $jobArgs = New-Object System.Collections.ArrayList
     [void]$jobArgs.Add($sel); [void]$jobArgs.Add($test)   # the selection must stay ONE argument, not be spread out
-    Start-Background { param($sync, $sel, $test) Invoke-Cleanup $sel -DryRun:$test -Sync $sync } $jobArgs.ToArray() { param($res) Show-CleanResult $res }
+    Start-Background -Mode 'clean' { param($sync, $sel, $test) Invoke-Cleanup $sel -DryRun:$test -Sync $sync } $jobArgs.ToArray() { param($res) Show-CleanResult $res }
   })
 
 $ui.ShortcutBtn.Add_Click({
@@ -1004,6 +1242,42 @@ if ($InteractionTest) {
     }
     $pop.Close()
     "clean popup: title=$pTitle metric='$pNum $pUnit $pLbl' rainDrops=$pRain logo=$([bool]$pLogo)"
+    # Per-drive cache + busy/cancel state + resizable splitter checks
+    $d1 = New-Candidate 'Caches' 'C only cache' @('C:\cache') 2GB 'safe' 'DeleteContents'
+    $d2 = New-Candidate 'Games' 'D only game' @('D:\game') 8GB 'review' 'Manual'
+    $d1.Selected = $true
+    $script:DriveCache['C:\'] = @{ Scanned = $true; Items = @($d1); TopFolders = @(); BigFiles = @(); FilesSeen = 10; Seconds = 1; Denied = 0; ScannedAt = (Get-Date); Summary = '1 items . 10 files . 1s' }
+    $script:DriveCache['D:\'] = @{ Scanned = $true; Items = @($d2); TopFolders = @(); BigFiles = @(); FilesSeen = 5; Seconds = 1; Denied = 0; ScannedAt = (Get-Date); Summary = '1 items . 5 files . 1s' }
+    $script:UpdatingDrives = $true
+    $ui.DriveList.ItemsSource = @(
+      [pscustomobject]@{ BaseLabel = 'C: Windows'; Label = 'C: Windows'; Root = 'C:\'; IsAll = $false },
+      [pscustomobject]@{ BaseLabel = 'D: Data'; Label = 'D: Data'; Root = 'D:\'; IsAll = $false },
+      [pscustomobject]@{ BaseLabel = 'All drives'; Label = 'All drives'; Root = 'ALL'; IsAll = $true }
+    )
+    $ui.DriveList.SelectedIndex = 0
+    $script:UpdatingDrives = $false
+    Switch-DriveView
+    $cCount = $script:Items.Count; $cScope = $ui.ScopeText.Text
+    $ui.DriveList.SelectedIndex = 1
+    $dCount = $script:Items.Count; $dTitle = $script:Items[0].Title; $dScope = $ui.ScopeText.Text
+    $ui.DriveList.SelectedIndex = 2
+    $allCount = $script:Items.Count; $allScope = $ui.ScopeText.Text
+    $ui.DriveList.SelectedIndex = 0
+    $cBackTicked = $script:Items[0].Selected
+    Set-Busy $true 'scan'
+    $busyScanText = $ui.ScanBtn.Content; $busyPanelVis = $ui.ScanPanel.Visibility; $busyDriveEn = $ui.DriveList.IsEnabled; $busyCleanEn = $ui.CleanBtn.IsEnabled
+    Set-Busy $false
+    if ($cCount -ne 1 -or $dCount -ne 1 -or $dTitle -ne 'D only game' -or $allCount -ne 2 -or -not $cBackTicked) {
+      throw "Drive cache check failed: c=$cCount d=$dCount ($dTitle) all=$allCount cTick=$cBackTicked"
+    }
+    if ($busyScanText -ne 'Cancel' -or $busyPanelVis -ne 'Visible' -or $busyDriveEn -or $busyCleanEn) {
+      throw "Busy lock check failed: btn=$busyScanText panel=$busyPanelVis driveEn=$busyDriveEn cleanEn=$busyCleanEn"
+    }
+    "drive cache & lock: C='$cScope' ($cCount), D='$dScope' (${dCount}: $dTitle), All='$allScope' ($allCount), cTick=$cBackTicked, busyBtn=$busyScanText, panel=$busyPanelVis"
+    $sbCheck = [scriptblock]::Create('$out = New-Object System.Collections.Generic.List[object]; $out.Add([pscustomobject]@{ Drive = "C:\" }); $wasCancelled = [bool][DiskCleaner.Scanner]::Cancel; [pscustomobject]@{ Results = $out.ToArray(); Cancelled = $wasCancelled }')
+    $sbRes = & $sbCheck
+    if ($sbRes.Results.Count -ne 1 -or $sbRes.Cancelled -ne $false) { throw "Scan result wrapper check failed" }
+    "scan wrapper: ok (results=$($sbRes.Results.Count), cancelled=$($sbRes.Cancelled))"
   } finally {
     $script:DataDir = $origDataDir
     Remove-Item -LiteralPath $tempDataDir -Recurse -Force -ErrorAction SilentlyContinue
@@ -1037,13 +1311,16 @@ if ($Screenshot) {
     (New-Candidate 'Games' 'Schedule I (Steam)' @('C:\x') 6.3GB 'review' 'Uninstall' -LastUsed 'played 4 months ago' -Reason 'Uninstalls through Steam.'),
     (New-Candidate 'Programs' 'BlueStacks Desktop' @('C:\x') 7.6GB 'review' 'Uninstall' -LastUsed 'opened 7 months ago' -Reason "Runs the program's own uninstaller.")
   )
-  foreach ($c in $demo) { $script:Items.Add($c) }
+  foreach ($c in $demo) {
+    if ($c.Safety -eq 'safe' -and $c.Action -ne 'Manual' -and $c.Bytes -gt 0) { $c.Selected = $true }
+  }
+  $demo[3].Selected = $true; $demo[1].Status = 'Done'
   # Space map with folders far above 2 GB, so 64-bit sizes are exercised (this once crashed the app)
   $fake = foreach ($p in @(@('C:\Program Files', 105397245613), @('C:\Users\Alex', 95.8GB), @('C:\Program Files\Epic Games\Fortnite', 77.2GB))) {
     $n = New-Object DiskCleaner.Node; $n.Path = $p[0]; $n.Total = [long]$p[1]; $n.Newest = Get-Date; $n }
-  Set-SpaceMap @($fake) @()
-  $demo[0].Selected = $true; $demo[1].Selected = $true; $demo[3].Selected = $true; $demo[1].Status = 'Done'
-  Update-Categories; Update-Selection
+  $drvRoot = if ($ui.DriveList.SelectedItem) { $ui.DriveList.SelectedItem.Root } else { 'C:\' }
+  $script:DriveCache[$drvRoot] = @{ Scanned = $true; Items = @($demo); TopFolders = @($fake); BigFiles = @(); FilesSeen = 142810; Seconds = 42; Denied = 0; ScannedAt = (Get-Date); Summary = "9 items$($script:Dot)142,810 files$($script:Dot)42s" }
+  Update-Drives
   $ui.StatusText.Text = 'Found 9 items. 24.8 GB can go right away.'
   $win.WindowStartupLocation = 'Manual'; $win.Left = -32000; $win.Top = 0; $win.ShowInTaskbar = $false; $win.ShowActivated = $false
   $win.Show()
