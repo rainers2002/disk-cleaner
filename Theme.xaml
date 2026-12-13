@@ -312,9 +312,29 @@
   </Style>
 
   <!-- Sidebar list -->
-  <Style x:Key="Sidebar" TargetType="ListBox">
+  <Style x:Key="BaseListBox" TargetType="ListBox">
     <Setter Property="Background" Value="Transparent"/>
     <Setter Property="BorderThickness" Value="0"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBox">
+          <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" SnapsToDevicePixels="True">
+            <ScrollViewer Focusable="False" Padding="{TemplateBinding Padding}">
+              <ItemsPresenter SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+            </ScrollViewer>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Cursor" Value="Arrow"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <Style TargetType="ListBox" BasedOn="{StaticResource BaseListBox}"/>
+
+  <Style x:Key="Sidebar" TargetType="ListBox" BasedOn="{StaticResource BaseListBox}">
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
     <Setter Property="ItemContainerStyle">
       <Setter.Value>
@@ -342,9 +362,7 @@
   </Style>
 
   <!-- Drive chips -->
-  <Style x:Key="Chips" TargetType="ListBox">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
+  <Style x:Key="Chips" TargetType="ListBox" BasedOn="{StaticResource BaseListBox}">
     <Setter Property="ItemsPanel">
       <Setter.Value><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></Setter.Value>
     </Setter>
@@ -477,9 +495,7 @@
   </Style>
 
   <!-- Item lists inside the three safety cards -->
-  <Style x:Key="Rows" TargetType="ListBox">
-    <Setter Property="Background" Value="Transparent"/>
-    <Setter Property="BorderThickness" Value="0"/>
+  <Style x:Key="Rows" TargetType="ListBox" BasedOn="{StaticResource BaseListBox}">
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
     <Setter Property="ScrollViewer.CanContentScroll" Value="False"/>
     <Setter Property="ItemContainerStyle">
